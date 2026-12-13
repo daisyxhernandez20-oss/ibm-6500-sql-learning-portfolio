@@ -1,0 +1,201 @@
+---
+title: "Introduction to SQL: Course Completion and Learning Notes"
+author: "Daisy Hernandez"
+subtitle: "IBM 6500: Customer Insight Methods and Survey Research"
+date: today
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+---
+
+# Course-Completion Evidence
+
+![DataCamp Statement of Accomplishment for Introduction to SQL](images/introduction-to-sql-certificate.png){fig-align="center" width="85%"}
+
+I completed the DataCamp course **Introduction to SQL** through the IBM 6500 DataCamp classroom on **[Month Day, 2026]**. The certificate above shows my name and the course title as evidence of completion.
+
+# Relational Databases
+
+## Main Ideas
+
+SQL (Structured Query Language) is the standard language used to communicate with relational databases. A relational database organizes data into **tables** that relate to one another, which makes it possible to store large amounts of information efficiently and retrieve exactly what is needed. Compared to spreadsheets, databases can hold far more data, keep it more secure through permissions, allow many users to access it at once, and reduce errors through structure and rules.
+
+Key vocabulary from this chapter:
+
+* **Database:** a collection of related tables.
+* **Table:** a set of rows and columns, similar to a spreadsheet tab. Table names should be lowercase, use underscores instead of spaces, and usually be plural (for example, `patrons`).
+* **Record (row):** one individual observation, such as one customer or one book.
+* **Field (column):** one attribute about every record, such as `name` or `email`. Field names should be singular and lowercase.
+* **Unique identifier (key):** a field such as `card_num` or `id` that identifies each record and is never repeated.
+* **Relationships:** tables connect through shared keys. For example, a `checkouts` table links `patrons` and `books` through `card_num` and `book_id`.
+
+## Data Types
+
+Every field has a data type that defines what kind of values it can store. Data types matter because they control what operations SQL can perform and how much storage is used.
+
+| Data type | What it stores | Example |
+|:---|:---|:---|
+| `VARCHAR` | Flexible length text (letters, numbers, symbols) | `'Jasmin'`, `'J. K. Rowling'` |
+| `INT` | Whole numbers | `2019`, `350` |
+| `NUMERIC` | Numbers with decimals | `3.75`, `129.99` |
+
+## Schemas and Storage
+
+A **database schema** is the blueprint of a database. It shows each table, its fields, the data type of each field, and how the tables relate. Databases are physically stored on **servers**, which are computers that hold the data and respond to requests (queries) from many users at the same time.
+
+## Important SQL Syntax
+
+```sql
+-- Basic shape of every query
+SELECT field_name
+FROM table_name;
+```
+
+## Example
+
+```sql
+SELECT card_num, name
+FROM patrons;
+```
+
+## Explanation of the Example
+
+This query asks the database to return two fields, the library card number and the patron's name, from the `patrons` table. Each row in the result represents one patron, and `card_num` serves as the unique identifier for each record.
+
+## CEP Application
+
+Understanding tables, keys, and schemas helps me read how a client's data is structured before I start analysis. In a marketing or CEP project, customer, order, and survey response data are often stored in separate tables linked by a customer or respondent ID. Knowing the schema lets me plan which tables to pull from and how they connect, so my analysis is based on accurate, well organized data.
+
+# Querying
+
+## Introducing Queries
+
+### Main Ideas
+
+A **query** is a request for data from a database. The two essential keywords are `SELECT`, which names the fields to return, and `FROM`, which names the table. SQL keywords are written in uppercase by convention so they stand out from table and field names, and every query ends with a semicolon.
+
+### Important SQL Syntax
+
+| Syntax | Purpose |
+|:---|:---|
+| `SELECT` | Chooses which fields to return |
+| `FROM` | Names the table to query |
+| `SELECT *` | Returns every field in the table |
+| `;` | Marks the end of a query |
+
+### Example
+
+```sql
+SELECT *
+FROM books;
+```
+
+### Explanation of the Example
+
+The asterisk is a shortcut that returns all fields in the `books` table. This is useful for exploring a new table to see what data is available, but in real analysis it is better to select only the fields that are needed so results stay focused and run faster.
+
+## Writing Queries
+
+### Main Ideas
+
+This lesson covered three tools that make results cleaner and easier to read: **aliasing**, **selecting distinct records**, and **views**. An alias renames a field in the results only, without changing the original table. `DISTINCT` removes duplicate values so each unique value appears once. A **view** is a saved query that acts like a virtual table; it does not store new data, but it always shows the latest results when queried.
+
+### Important SQL Syntax
+
+| Syntax | Purpose |
+|:---|:---|
+| `AS` | Gives a field a temporary name (alias) in the results |
+| `DISTINCT` | Returns only unique values or unique combinations |
+| `CREATE VIEW ... AS` | Saves a query as a reusable virtual table |
+
+### Example 1: Aliasing
+
+```sql
+SELECT name AS first_name, year_hired
+FROM employees;
+```
+
+### Explanation of Example 1
+
+This query returns each employee's name and hire year, but the `name` column is displayed as `first_name` in the results. The underlying `employees` table is not changed.
+
+### Example 2: DISTINCT
+
+```sql
+SELECT DISTINCT dept_id, year_hired
+FROM employees;
+```
+
+### Explanation of Example 2
+
+This query returns every unique combination of department and hire year. If three people in the same department were hired in the same year, that combination appears only once.
+
+### Example 3: Creating and Using a View
+
+```sql
+CREATE VIEW library_authors AS
+SELECT DISTINCT author AS unique_author
+FROM books;
+
+SELECT *
+FROM library_authors;
+```
+
+### Explanation of Example 3
+
+The first statement saves a query as a view named `library_authors` that lists each author only once. The second statement queries the view just like a regular table. Because a view reruns its saved query, it stays current if new books are added.
+
+## SQL Flavors
+
+### Main Ideas
+
+SQL has several **flavors** (versions) such as PostgreSQL, SQL Server, MySQL, and SQLite. All of them share the same core keywords like `SELECT` and `FROM`, but some details differ. The course compared **PostgreSQL**, a free open source system, with **SQL Server**, a Microsoft product. One clear difference is how each limits the number of rows returned.
+
+### Important SQL Syntax
+
+| Flavor | Keyword to limit rows | Placement |
+|:---|:---|:---|
+| PostgreSQL | `LIMIT` | End of the query |
+| SQL Server | `TOP` | Directly after `SELECT` |
+
+### Example
+
+```sql
+-- PostgreSQL
+SELECT id, name
+FROM employees
+LIMIT 2;
+
+-- SQL Server
+SELECT TOP(2) id, name
+FROM employees;
+```
+
+### Explanation of the Example
+
+Both queries return only the first two rows of the `id` and `name` fields from the `employees` table. They produce the same result, but PostgreSQL uses `LIMIT` at the end of the query while SQL Server uses `TOP` right after `SELECT`.
+
+## CEP Application
+
+These querying skills are the foundation for pulling exactly the data a marketing project needs. `SELECT` with specific fields lets me extract only relevant customer or campaign attributes. `DISTINCT` helps me count unique customers, products, or survey respondents and catch duplicate records. Aliases make output tables presentation ready for client reports. Views are useful for saving a standard query, such as a list of active donors or repeat buyers, so the team can reuse it throughout the CEP. Knowing that flavors differ also prepares me for tools like BigQuery, which has its own SQL dialect.
+
+# Overall Reflection and Future Reference
+
+**Most useful skills.** The most useful skills were writing clean `SELECT` and `FROM` queries, using `DISTINCT` to find unique values, and creating views to save queries I will reuse. Learning how databases are structured through tables, keys, and schemas also changed how I think about client data.
+
+**Most challenging concepts.** The most challenging part was understanding how tables relate through keys and keeping track of differences between SQL flavors, such as `LIMIT` versus `TOP`. Views were also new to me, especially the idea that they store a query rather than data.
+
+**How SQL supports marketing and the CEP.** SQL lets me retrieve customer, transaction, campaign, and survey data directly from a database rather than relying on manual exports. This supports customer segmentation, survey research analysis, and campaign performance reporting. For my CEP, SQL will help me organize and filter data so that insights and recommendations are based on accurate, complete records.
+
+**What I will review again.** I expect to revisit data types, `DISTINCT` with multiple fields, the syntax for `CREATE VIEW`, and the differences between SQL flavors, especially as I move into BigQuery and Intermediate SQL.
+
+# Appendix: Publication Links
+
+* [GitHub Repository](https://github.com/daisyxhernandez20-oss/ibm-6500-sql-learning-portfolio)
+* [Published Introduction to SQL Report](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/introduction-to-sql.html)
+* [Published Portfolio Landing Page](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/index.html) 
