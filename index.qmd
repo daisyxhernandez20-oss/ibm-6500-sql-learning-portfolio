@@ -8,8 +8,6 @@ format:
     number-sections: false
 ---
 
-# IBM 6500 SQL Learning Portfolio
-
 **Student:** Daisy Hernandez  
 **Course:** IBM 6500, Customer Insight Methods and Survey Research  
 **Program:** MSDM, Cal Poly Pomona
@@ -24,5 +22,4 @@ This portfolio contains my DataCamp course completion evidence and learning note
 
 ## Repository
 
-* [GitHub Repository](https://github.com/daisyxhernandez20-oss/ibm-6500-sql-learning-portfolio)--
-
+* [GitHub Repository](https://github.com/daisyxhernandez20-oss/ibm-6500-sql-learning-portfolio)

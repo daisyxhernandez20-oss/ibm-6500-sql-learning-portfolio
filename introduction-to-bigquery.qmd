@@ -1,0 +1,192 @@
+---
+title: "Introduction to BigQuery: Course Completion and Learning Notes"
+author: "Daisy Hernandez"
+date: today
+
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+---
+
+**Course:** IBM 6500: Customer Insight Methods and Survey Research  
+**Program:** MSDM, Cal Poly Pomona  
+**Submission Date:** December 14, 2026
+
+# Course-Completion Evidence
+
+![DataCamp Introduction to BigQuery Statement of Accomplishment](images/introduction-to-bigquery-certificate.png){width=90%}
+
+I completed the DataCamp course *Introduction to BigQuery* through the IBM 6500 DataCamp classroom in December 2026. The statement of accomplishment above shows my name and the course title.
+
+# Learning Notes and Key Takeaways
+
+The course has four chapters: BigQuery Architecture and Structure, Writing Queries and Data Types, Querying Data in BigQuery, and Data Management and Optimization. The examples below use placeholder names:
+
+* `project_name` is the Google Cloud project that holds and bills for the data.
+* `dataset_name` is the folder inside the project that groups related tables.
+* `table_name` is a single table, such as orders, customers, or products.
+* Column names such as `order_id`, `customer_id`, `order_date`, and `price` stand for typical e-commerce fields.
+
+## BigQuery Architecture and Structure
+
+**Main ideas:** BigQuery is Google Cloud's serverless, fully managed data warehouse. I do not have to set up servers or manage storage. I just load data and write SQL. BigQuery separates storage from compute, so it can scan very large tables quickly by spreading the work across many machines. It stores data in a columnar format, which means it only reads the columns a query asks for. This is a big difference from a traditional row-based SQL database, which is built for many small transactions rather than large analytical queries. The course also compared BigQuery to other cloud warehouses such as Snowflake and Amazon Redshift.
+
+**BigQuery terminology and procedures:**
+
+* **Project:** The top level container. It controls billing, permissions, and access.
+* **Dataset:** A group of tables and views inside a project. Datasets have a location, such as US or EU.
+* **Table:** Holds the data in rows and columns with a defined schema.
+* **Schema:** The list of column names and data types for a table.
+* **View:** A saved query that acts like a virtual table.
+* **Slots:** Units of compute that BigQuery uses to run queries.
+* **Columnar storage:** Data is stored by column, which makes aggregation fast and reduces bytes scanned.
+* **Console workflow:** In the BigQuery console, the Explorer panel lists projects, datasets, and tables. Clicking a table shows its Schema, Details, and Preview tabs. The query editor shows an estimate of how many bytes a query will process before it runs.
+
+**Important SQL syntax:** Tables are referenced with a fully qualified name wrapped in backticks.
+
+**Example:**
+
+```sql
+SELECT order_id, customer_id, order_date
+FROM `project_name.dataset_name.orders`
+LIMIT 10;
+```
+
+**Explanation:** This query returns ten rows from the orders table. The backticks and the `project.dataset.table` format tell BigQuery exactly where the table lives. Using `LIMIT` is handy for a quick look, but it does not reduce the bytes scanned. Selecting only the needed columns does, which is why `SELECT *` should be avoided on large tables.
+
+**CEP application:** For the CEP, I could organize client data in one project with separate datasets for raw data, cleaned data, and reporting tables. This structure keeps survey responses, social media exports, and GA4 data separate but still easy to query together.
+
+## Writing Queries and Data Types
+
+**Main ideas:** BigQuery uses GoogleSQL, which looks like standard SQL but includes extra data types and functions. Besides common types like STRING, INT64, FLOAT64, NUMERIC, BOOL, DATE, and TIMESTAMP, BigQuery supports nested and repeated data with ARRAY and STRUCT. It also supports JSON and GEOGRAPHY. Knowing the data type of each column matters because functions and comparisons only work when types match.
+
+**BigQuery terminology and procedures:**
+
+* **ARRAY:** An ordered list of values of the same type stored in one field.
+* **STRUCT:** A record that groups several named fields together, similar to an object.
+* **Nested and repeated fields:** A column that holds an ARRAY of STRUCTs, such as all items in one order. GA4 exports use this design heavily.
+* **CAST and SAFE_CAST:** Convert a value from one type to another. `SAFE_CAST` returns NULL instead of an error when conversion fails.
+* **UNNEST:** Turns an array into rows so each element can be queried.
+
+**Important SQL syntax:** `CAST()`, `SAFE_CAST()`, `ARRAY_AGG()`, `STRUCT()`, `UNNEST()`, `ARRAY_LENGTH()`, string functions such as `LOWER()`, `CONCAT()`, `SPLIT()`, and date functions such as `EXTRACT()`, `DATE_TRUNC()`, `DATE_DIFF()`, and `FORMAT_DATE()`.
+
+**Example:**
+
+```sql
+SELECT
+  order_id,
+  SAFE_CAST(order_total AS NUMERIC) AS order_total,
+  EXTRACT(MONTH FROM order_date) AS order_month,
+  item.product_id,
+  item.quantity
+FROM `project_name.dataset_name.orders`,
+  UNNEST(items) AS item;
+```
+
+**Explanation:** The `items` column is an array of structs, where each struct is one product in the order. `UNNEST` breaks the array into separate rows, and `item.product_id` uses dot notation to reach a field inside the struct. `SAFE_CAST` protects the query from failing if some totals were stored as messy text. `EXTRACT` pulls the month out of the date for monthly reporting.
+
+**CEP application:** GA4 data in BigQuery stores event parameters as nested arrays. Knowing how to use `UNNEST` lets me pull values like page title, campaign source, or button clicks out of GA4 events. `SAFE_CAST` is also useful for cleaning survey data where numbers were typed as text.
+
+## Querying Data in BigQuery
+
+**Main ideas:** This chapter covered how to combine and summarize data. It reviewed join types (INNER, LEFT, RIGHT, FULL OUTER, and CROSS JOIN), aggregations with GROUP BY, common table expressions (CTEs), and window functions. BigQuery adds helpful features such as `QUALIFY` for filtering window function results and approximate aggregate functions that are faster on huge tables.
+
+**BigQuery terminology and procedures:**
+
+* **CTE:** A named temporary result set created with `WITH` that makes long queries easier to read.
+* **Window function:** A calculation across a set of related rows that keeps every row, such as a running total or rank.
+* **QUALIFY:** A BigQuery clause that filters on window function results, similar to how `HAVING` filters on aggregates.
+* **Approximate aggregation:** Functions like `APPROX_COUNT_DISTINCT()` trade a tiny bit of accuracy for big speed gains.
+
+**Important SQL syntax:** `INNER JOIN`, `LEFT JOIN`, `GROUP BY`, `HAVING`, `WITH`, `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)`, `RANK()`, `SUM() OVER()`, `QUALIFY`, `APPROX_COUNT_DISTINCT()`.
+
+**Example:**
+
+```sql
+WITH customer_orders AS (
+  SELECT
+    c.customer_id,
+    c.customer_state,
+    o.order_id,
+    o.order_date,
+    o.order_total
+  FROM `project_name.dataset_name.customers` AS c
+  INNER JOIN `project_name.dataset_name.orders` AS o
+    ON c.customer_id = o.customer_id
+)
+
+SELECT
+  customer_id,
+  customer_state,
+  order_id,
+  order_date,
+  order_total
+FROM customer_orders
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY customer_id
+  ORDER BY order_date DESC
+) = 1;
+```
+
+**Explanation:** The CTE joins customers to their orders. The window function numbers each customer's orders from newest to oldest, and `QUALIFY` keeps only the first one. The result is each customer's most recent order, which is useful for recency analysis. Without `QUALIFY`, this would need an extra subquery.
+
+**CEP application:** This pattern supports customer insight work such as finding the last purchase or last donation date for each person, ranking top products by region, or counting unique website visitors by campaign. For a donor journey analysis, I could join donor records to gift history and use window functions to find first and most recent gifts.
+
+## Data Management and Optimization
+
+**Main ideas:** The last chapter covered changing data with Data Manipulation Language (DML) and making queries faster and cheaper. Because BigQuery charges by bytes processed in on demand pricing, writing efficient queries saves money. Partitioning and clustering organize tables so BigQuery can skip data it does not need.
+
+**BigQuery terminology and procedures:**
+
+* **DML:** Statements that change table data: `INSERT`, `UPDATE`, `DELETE`, and `MERGE`.
+* **MERGE:** Combines insert, update, and delete logic in one statement, often called an upsert.
+* **Partitioned table:** A table divided into segments, usually by a date column, so queries filtering on that date scan less data.
+* **Clustered table:** A table sorted by up to four columns so related rows are stored together.
+* **Query plan and execution details:** After a query runs, the Execution details tab shows stages, time spent, and bytes shuffled, which helps find slow steps.
+* **Optimization habits:** Select only needed columns, filter early, filter on partition columns, avoid `SELECT *`, and aggregate before joining when possible.
+
+**Important SQL syntax:** `INSERT INTO`, `UPDATE ... SET ... WHERE`, `DELETE FROM ... WHERE`, `MERGE ... WHEN MATCHED ... WHEN NOT MATCHED`, `CREATE TABLE ... PARTITION BY ... CLUSTER BY`.
+
+**Example 1, creating a partitioned and clustered table:**
+
+```sql
+CREATE TABLE `project_name.dataset_name.orders_optimized`
+PARTITION BY DATE(order_date)
+CLUSTER BY customer_state, customer_id AS
+SELECT *
+FROM `project_name.dataset_name.orders`;
+```
+
+**Example 2, updating data with MERGE:**
+
+```sql
+MERGE `project_name.dataset_name.customers` AS target
+USING `project_name.dataset_name.customer_updates` AS source
+ON target.customer_id = source.customer_id
+WHEN MATCHED THEN
+  UPDATE SET target.email_opt_in = source.email_opt_in
+WHEN NOT MATCHED THEN
+  INSERT (customer_id, customer_state, email_opt_in)
+  VALUES (source.customer_id, source.customer_state, source.email_opt_in);
+```
+
+**Explanation:** The first query builds a copy of the orders table that is split by order date and sorted by state and customer. A later query that filters on a date range will only scan the matching partitions. The second query keeps the customer table current. Customers who already exist get their opt in status updated, and new customers are added.
+
+**CEP application:** Marketing data grows every day, so partitioning GA4 or social media tables by date keeps monthly reports fast and low cost. `MERGE` would help refresh a client's customer or donor list each week without creating duplicates.
+
+# Overall Reflection and Future Reference
+
+The most useful parts of this course were learning how BigQuery organizes data into projects, datasets, and tables, and learning to work with nested data using `UNNEST`. Using BigQuery is different from learning SQL syntax alone because I also have to think about cost, storage design, and performance. A query can be correct and still be expensive if it scans too much data. The most challenging topics were nested and repeated fields and window functions with `QUALIFY`, because they require picturing how rows are grouped and expanded.
+
+BigQuery could support digital marketing analytics by bringing GA4 data, ad platform data, survey responses, and customer records into one place where they can be joined and compared. For my CEP, it could help connect website behavior to donor or customer outcomes and build summaries that feed into dashboards. I expect to review the `UNNEST` pattern for GA4, the `QUALIFY` pattern for most recent records, `SAFE_CAST` for cleaning, and the partitioning and clustering steps before building any large reporting table.
+
+# Appendix: Publication Links
+
+* [GitHub Repository](https://github.com/daisyxhernandez20-oss/ibm-6500-sql-learning-portfolio)
+* [Published Introduction to BigQuery Report](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/introduction-to-bigquery.html)
+* [Published Portfolio Landing Page](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/index.html)
