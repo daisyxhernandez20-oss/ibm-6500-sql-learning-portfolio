@@ -1,0 +1,224 @@
+---
+title: "Intermediate SQL: Course Completion and Learning Notes"
+subtitle: "IBM 6500: Customer Insight Methods and Survey Research"
+author: "Daisy Hernandez"
+date: today
+
+format:
+  html:
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+---
+
+# Course-Completion Evidence
+
+![DataCamp Intermediate SQL Statement of Accomplishment](images/intermediate-sql-certificate.png){fig-alt="DataCamp certificate showing Daisy Hernandez completed Intermediate SQL"}
+
+I completed the Intermediate SQL course in the IBM 6500 DataCamp classroom on [Month Day, 2026]. This is the third and final course in my SQL and BigQuery learning series, following Introduction to SQL and Introduction to BigQuery.
+
+# Learning Notes and Key Takeaways
+
+The course uses a films database with four tables: `films` (title, release year, country, language, certification, budget, gross), `people` (name, birthdate, deathdate), `reviews` (film ID, IMDb score, number of votes, Facebook likes), and `roles` (film ID, person ID, role). My examples below use those tables, plus a few marketing versions that use a placeholder `campaign_sessions` table to show how each pattern applies to CEP data.
+
+## Selecting Data
+
+### Main ideas
+
+This chapter goes beyond basic `SELECT` by showing how to count records and unique values, how SQL actually processes a query, and how to write queries that are easy for teammates to read. The biggest idea for me was that SQL does not run in the order it is written. It reads `FROM` first, then `SELECT`, then `LIMIT`, which explains why some aliases work in one clause but not another.
+
+### Important SQL syntax
+
+* `COUNT(column)` counts non-null values in a column
+* `COUNT(*)` counts every row, including rows with nulls
+* `COUNT(DISTINCT column)` counts unique values
+* Order of execution: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`, `LIMIT`
+* Style: keywords in capitals, one clause per line, and a semicolon at the end
+
+### When to use it
+
+Use counting when you first explore a new dataset and need to know how big it is, how many unique values a field has, and how complete each column is.
+
+### SQL example
+
+```sql
+SELECT
+  COUNT(*) AS total_films,
+  COUNT(language) AS films_with_language,
+  COUNT(DISTINCT country) AS unique_countries
+FROM films;
+```
+
+### Explanation
+
+This query returns one row with three numbers. `total_films` counts every film. `films_with_language` counts only films where language is filled in, so the gap between the first two numbers shows how much language data is missing. `unique_countries` shows how many different countries appear.
+
+### CEP application
+
+For the Glendora Education Foundation donor journey project, I could run the same pattern on a member list to see the total number of sign ups, how many have an email on file, and how many unique acquisition channels exist. Checking completeness first keeps me from trusting a channel report built on missing data.
+
+## Filtering Records
+
+### Main ideas
+
+`WHERE` narrows a query to only the rows that matter. This chapter covered filtering numbers, combining conditions, matching text patterns, and handling missing values. I learned that `NULL` means "unknown," so it cannot be compared with `=`, and that parentheses matter when mixing `AND` and `OR`.
+
+### Important SQL syntax
+
+* Comparison operators: `=`, `<>`, `>`, `<`, `>=`, `<=`
+* `AND`, `OR`, and parentheses to group conditions
+* `BETWEEN low AND high` (inclusive on both ends)
+* `LIKE` with wildcards: `%` matches any number of characters, `_` matches exactly one
+* `NOT LIKE` and `IN (value1, value2)`
+* `IS NULL` and `IS NOT NULL`
+
+### When to use it
+
+Use filters whenever a question is about a specific time period, group, or type of record, such as one campaign, one date range, or only complete records.
+
+### SQL example
+
+```sql
+SELECT title, release_year, language
+FROM films
+WHERE release_year BETWEEN 1990 AND 2000
+  AND (language = 'French' OR language = 'Spanish')
+  AND budget IS NOT NULL;
+```
+
+### Explanation
+
+This returns films released from 1990 through 2000 that are in French or Spanish and have a known budget. The parentheses make SQL check the language condition as one group. Without them, the `OR` would pull in Spanish films from any year.
+
+### CEP application
+
+In GA4 or campaign data, the same pattern filters to a campaign window and a set of channels, for example sessions between the October membership drive dates where the source is Instagram or email. A `LIKE '%adopt-a-steam%'` filter could find every page or UTM campaign tied to the Adopt a STEAM Lab campaign.
+
+```sql
+SELECT session_date, source, campaign
+FROM campaign_sessions
+WHERE session_date BETWEEN '2026-10-01' AND '2026-10-31'
+  AND source IN ('instagram', 'email')
+  AND campaign LIKE '%adopt-a-steam%';
+```
+
+## Aggregate Functions
+
+### Main ideas
+
+Aggregate functions turn many rows into one summary number. This chapter covered averages, totals, minimums, and maximums, combining them with `WHERE` to summarize a subset, rounding results, doing arithmetic, and naming results with aliases. A key detail is that aggregate functions work vertically down a column, while arithmetic works horizontally across columns in each row.
+
+### Important SQL syntax
+
+* `AVG()`, `SUM()`, `MIN()`, `MAX()`
+* `ROUND(value, decimal_places)`
+* Arithmetic operators: `+`, `-`, `*`, `/`
+* Dividing two integers returns an integer, so multiply by `1.0` or use decimals to keep precision
+* `AS` to give results clear names
+
+### When to use it
+
+Use aggregates to answer "how much" and "how many" questions, such as total revenue, average order value, or the best and worst performing item.
+
+### SQL example
+
+```sql
+SELECT
+  ROUND(AVG(budget), 2) AS avg_budget,
+  MAX(gross) AS highest_gross,
+  ROUND(SUM(gross - budget) / 1000000.0, 1) AS total_profit_millions
+FROM films
+WHERE release_year >= 2010;
+```
+
+### Explanation
+
+For films released in 2010 or later, this returns the average budget rounded to two decimals, the highest box office gross, and the total profit in millions. The subtraction `gross - budget` happens row by row first, then `SUM` adds those profits together.
+
+### CEP application
+
+For the donor journey, the same functions can find total donations, the average gift, and the largest gift from new October members. Computing a ratio such as average gift per member is an easy way to compare segments.
+
+```sql
+SELECT
+  COUNT(DISTINCT member_id) AS members,
+  ROUND(AVG(donation_amount), 2) AS avg_gift,
+  SUM(donation_amount) AS total_donations
+FROM donations
+WHERE member_segment = 'october_new_member';
+```
+
+## Sorting and Grouping
+
+### Main ideas
+
+This chapter brought everything together. `ORDER BY` sorts results, `GROUP BY` calculates aggregates for each category instead of for the whole table, and `HAVING` filters those grouped results. The difference between `WHERE` and `HAVING` clicked once I tied it to execution order: `WHERE` filters rows before grouping, and `HAVING` filters groups after aggregates are calculated.
+
+### Important SQL syntax
+
+* `ORDER BY column ASC` or `DESC`, and sorting by multiple columns
+* `GROUP BY column`, where every non-aggregated column in `SELECT` must appear in `GROUP BY`
+* `HAVING aggregate_condition`
+* Combining `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, and `LIMIT` in one query
+
+### When to use it
+
+Use grouping to compare categories, such as performance by channel, country, segment, or month, and sorting with `LIMIT` to build top 10 lists.
+
+### SQL example
+
+```sql
+SELECT
+  country,
+  COUNT(*) AS film_count,
+  ROUND(AVG(budget), 0) AS avg_budget
+FROM films
+WHERE release_year >= 2000
+GROUP BY country
+HAVING COUNT(*) >= 10
+ORDER BY avg_budget DESC
+LIMIT 5;
+```
+
+### Explanation
+
+This finds films released since 2000, groups them by country, keeps only countries with at least 10 films, and returns the five countries with the highest average budget. The `HAVING` step prevents a country with only one expensive film from topping the list.
+
+### CEP application
+
+This is the pattern I would use most for marketing analytics. Grouping sessions or members by acquisition channel, keeping channels with enough volume to be meaningful, and sorting by conversion rate shows which channels bring in members who actually give again.
+
+```sql
+SELECT
+  source,
+  COUNT(DISTINCT member_id) AS members,
+  ROUND(SUM(gave_on_givingtuesday) * 1.0 / COUNT(DISTINCT member_id), 3) AS repeat_gift_rate
+FROM member_journey
+GROUP BY source
+HAVING COUNT(DISTINCT member_id) >= 20
+ORDER BY repeat_gift_rate DESC;
+```
+
+# Overall Reflection and Series Synthesis
+
+**Most useful concepts.** `GROUP BY` with `HAVING` was the most useful pattern, because nearly every marketing question compares groups: channels, campaigns, segments, or months. Counting distinct values was a close second, since it separates users from events.
+
+**Most challenging concepts.** The difference between `WHERE` and `HAVING` confused me at first. Learning the order of execution resolved it, because once I knew `WHERE` runs before grouping, it made sense that it cannot filter on an aggregate. Integer division was another surprise, since a ratio of two whole numbers returned 0 until I multiplied by `1.0`.
+
+**How this extended Introduction to SQL.** Introduction to SQL taught me how to retrieve columns from a table. This course taught me how to answer questions with that data by filtering precisely, summarizing, and comparing groups.
+
+**Applying these skills in BigQuery.** The same clauses work in BigQuery's GoogleSQL. Filtering by date matters even more there, because BigQuery charges by the amount of data scanned, so a tight `WHERE` on `event_date` or a table suffix keeps queries fast and inexpensive. On GA4 export data, I would pair these patterns with `UNNEST(event_params)` to pull values like page location or campaign.
+
+**Supporting marketing analytics and the CEP.** These skills let me measure which channels bring in GEF members who give again, compare engagement across donor segments, and summarize survey responses by group. In GA4, they let me build page, channel, and conversion reports that go beyond what the standard interface shows.
+
+**Sections I will consult again.** I expect to return to the Sorting and Grouping notes and the Filtering Records notes most often, since they hold the query patterns I will reuse for BigQuery and GA4 work in the CEP.
+
+# Appendix: Publication Links
+
+- [GitHub Repository](https://github.com/daisyxhernandez20-oss/ibm-6500-sql-learning-portfolio)
+- [Published Intermediate SQL Report](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/intermediate-sql.html)
+- [Published Portfolio Landing Page](https://daisyxhernandez20-oss.github.io/ibm-6500-sql-learning-portfolio/index.html)
+
